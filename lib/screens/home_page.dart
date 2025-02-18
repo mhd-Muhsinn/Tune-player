@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-
 import '../db/dbfunctions/music_functions.dart';
 import '../db/music_model.dart';
 import '../utilities/logic.dart';
@@ -22,6 +21,7 @@ class _HomepageState extends State<Homepage> {
   List<HiveSong> _songs = [];
   List<HiveSong> queue = [];
   List<HiveSong> _filteredSongs = [];
+  bool _isSearching = true;
 
   @override
   void initState() {
@@ -40,12 +40,14 @@ class _HomepageState extends State<Homepage> {
         .toList();
     setState(() {
       _filteredSongs = filtered;
+      _isSearching = true;
     });
   }
 
   void _resetSearch() {
     setState(() {
       _filteredSongs.clear();
+      _isSearching = false;
     });
   }
 
@@ -249,79 +251,101 @@ class _HomepageState extends State<Homepage> {
     );
   }
 
-@override
-Widget build(BuildContext context) {
-  return SafeArea(
-    child: Scaffold(
-      appBar: CustomAppBar(
-        title: "Tune",
-        leading: Icon(Icons.headphones),
-        actions: [],
-        automaticimply: false,
-        centerTitle: true,
-        onSearchChanged: _filterSongs,
-        onSearchClosed: _resetSearch,
-      ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              Expanded(
-                child: _filteredSongs.isNotEmpty
-                    ? ListView.builder(
-                        itemCount: _filteredSongs.length,
-                        itemBuilder: (context, index) {
-                          return SongTile(
-                            song: _filteredSongs[index],
-                            songs: _filteredSongs,
-                            index: index,
-                            onMoreOptions: (context, song) {
-                              _showMoreOptions(context, song);
-                            },
-                            onSongTap: (index, hiveSongs0) {},
-                          );
-                        },
-                      )
-                    : _songs.isEmpty
-                        ? Center(
-                            child: Text(
-                              "No songs found",
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 18),
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: _songs.length,
-                            itemBuilder: (context, index) {
-                              return SongTile(
-                                song: _songs[index],
-                                songs: _songs,
-                                index: index,
-                                onMoreOptions: (context, song) {
-                                  _showMoreOptions(context, song);
-                                },
-                                onSongTap: (index, songs) {
-                                  // Update playlist and play the selected song
-                                  PlayerController.songsNotifier.value =
-                                      List.from(songs);
-                                  PlayerController.songsNotifier
-                                      .notifyListeners();
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Scaffold(
+        appBar: CustomAppBar(
+          title: "Tune",
+          leading: Icon(Icons.headphones),
+          actions: [],
+          automaticimply: false,
+          centerTitle: true,
+          onSearchChanged: _filterSongs,
+          onSearchClosed: _resetSearch,
+        ),
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                Expanded(
+                  child: _filteredSongs.isNotEmpty
+                      ? ListView.builder(
+                          itemCount: _filteredSongs.length,
+                          itemBuilder: (context, index) {
+                            return SongTile(
+                              song: _filteredSongs[index],
+                              songs: _filteredSongs,
+                              index: index,
+                              onMoreOptions: (context, song) {
+                                _showMoreOptions(context, song);
+                              },
+                              onSongTap: (index, songs) {
+                                // Update playlist and play the selected song
+                                PlayerController.songsNotifier.value =
+                                    List.from(songs);
+                                PlayerController.songsNotifier
+                                    .notifyListeners();
 
-                                  // Set the selected song index
-                                  PlayerController.currentIndex.value = index;
+                                // Set the selected song index
+                                PlayerController.currentIndex.value = index;
 
-                                  // Play the selected song
-                                  PlayerController.setSong(songs[index]);
-                                },
-                              );
-                            },
-                          ),
-              ),
-            ],
-          ),
-        ],
+                                // Play the selected song
+                                PlayerController.setSong(songs[index]);
+                              },
+                            );
+                          },
+                        )
+                      : (_filteredSongs.isEmpty &&
+                              _isSearching) // Check if searching and no results
+                          ? Center(
+                              child: Text(
+                                "No songs found",
+                                style: TextStyle(
+                                    color: Colors.white, fontSize: 18),
+                              ),
+                            )
+                          : _songs.isNotEmpty
+                              ? ListView.builder(
+                                  itemCount: _songs.length,
+                                  itemBuilder: (context, index) {
+                                    return SongTile(
+                                      song: _songs[index],
+                                      songs: _songs,
+                                      index: index,
+                                      onMoreOptions: (context, song) {
+                                        _showMoreOptions(context, song);
+                                      },
+                                      onSongTap: (index, songs) {
+                                        // Update playlist and play the selected song
+                                        PlayerController.songsNotifier.value =
+                                            List.from(songs);
+                                        PlayerController.songsNotifier
+                                            .notifyListeners();
+
+                                        // Set the selected song index
+                                        PlayerController.currentIndex.value =
+                                            index;
+
+                                        // Play the selected song
+                                        PlayerController.setSong(songs[index]);
+                                      },
+                                    );
+                                  },
+                                )
+                              : Center(
+                                  child: Text(
+                                    "No songs found",
+                                    style: TextStyle(
+                                        color: Colors.white, fontSize: 18),
+                                  ),
+                                ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
